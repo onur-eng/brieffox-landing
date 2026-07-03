@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Brieffox — Client reports that write themselves</title>
+<script src="https://cdn.tailwindcss.com"></script>
+
+<!-- ============================================================
+     LEVEL 2 · GIVE IT EYES — PostHog install
+     1. Create a free project at posthog.com
+     2. Replace YOUR_PROJECT_KEY below (Settings → Project API key)
+     3. If your PostHog region is EU, change api_host to https://eu.i.posthog.com
+     Autocapture, pageviews, heatmaps and session replay turn on automatically.
+     ============================================================ -->
+<script>
+  !function(t,e){var o,n,p,r;e.__SV||(window.posthog=e,e._i=[],e.init=function(i,s,a){function g(t,e){var o=e.split(".");2==o.length&&(t=t[o[0]],e=o[1]),t[e]=function(){t.push([e].concat(Array.prototype.slice.call(arguments,0)))}}(p=t.createElement("script")).type="text/javascript",p.crossOrigin="anonymous",p.async=!0,p.src=s.api_host.replace(".i.posthog.com","-assets.i.posthog.com")+"/static/array.js",(r=t.getElementsByTagName("script")[0]).parentNode.insertBefore(p,r);var u=e;for(void 0!==a?u=e[a]=[]:a="posthog",u.people=u.people||[],u.toString=function(t){var e="posthog";return"posthog"!==a&&(e+="."+a),t||(e+=" (stub)"),e},u.people.toString=function(){return u.toString(1)+".people (stub)"},o="init capture register register_once register_for_session unregister unregister_for_session getFeatureFlag getFeatureFlagPayload getFeatureFlagResult isFeatureEnabled reloadFeatureFlags updateEarlyAccessFeatureEnrollment getEarlyAccessFeatures on onFeatureFlags onSurveysLoaded onSessionId getSurveys getActiveMatchingSurveys renderSurvey canRenderSurvey identify setPersonProperties group resetGroups setPersonPropertiesForFlags resetPersonPropertiesForFlags setGroupPropertiesForFlags resetGroupPropertiesForFlags reset get_distinct_id getGroups get_session_id get_session_replay_url alias set_config startSessionRecording stopSessionRecording sessionRecordingStarted captureException loadToolbar get_property getSessionProperty createPersonProfile opt_in_capturing opt_out_capturing has_opted_in_capturing has_opted_out_capturing clear_opt_in_out_capturing debug getPageViewId captureTraceFeedback captureTraceMetric".split(" "),n=0;n<o.length;n++)g(u,o[n]);e._i.push([i,s,a])},e.__SV=1)}(document,window.posthog||[]);
+  posthog.init('YOUR_PROJECT_KEY', {
+    api_host: 'https://us.i.posthog.com',
+    defaults: '2026-05-30',
+    enable_heatmaps: true,
+    disable_web_experiments: false   // enables no-code A/B experiments via the Toolbar
+  })
+</script>
+
+<!-- ============================================================
+     LEVEL 3 · STOP GUESSING — A/B test via feature flag (code path)
+     Create a flag 'landing-ab' in PostHog with variants control/test.
+     Variant B swaps the hero headline + CTA copy. PostHog splits
+     traffic 50/50 and reports "chance to win" on your signup event.
+     ============================================================ -->
+<script>
+  window.addEventListener('DOMContentLoaded', function () {
+    posthog.onFeatureFlags(function () {
+      if (posthog.getFeatureFlag('landing-ab') === 'test') {
+        document.getElementById('hero-headline').textContent =
+          'Stop writing client reports. Start sending them.';
+        document.querySelectorAll('.signup-cta').forEach(function (b) {
+          b.textContent = 'Get my Friday back';
+        });
+      }
+
+      /* ==========================================================
+         LEVEL 5 · PERSONALIZE — cohort-targeted flag payload
+         Create a multivariate flag 'lp-personalize' targeted at a
+         cohort (e.g. "pricing-interested"), with a JSON payload like:
+         { "hero": "...", "cta": "...", "highlightPricing": true }
+         ========================================================== */
+      var r = posthog.getFeatureFlagResult && posthog.getFeatureFlagResult('lp-personalize');
+      if (r && r.payload) {
+        if (r.payload.hero) document.getElementById('hero-headline').textContent = r.payload.hero;
+        if (r.payload.cta) document.querySelectorAll('.signup-cta').forEach(function (b) { b.textContent = r.payload.cta; });
+        if (r.payload.highlightPricing) document.getElementById('pricing').scrollIntoView();
+      }
+    });
+  });
+</script>
+</head>
+<body class="bg-white text-slate-900 antialiased">
+
+<!-- STICKY NAV -->
+<nav class="sticky top-0 z-50 bg-white/90 backdrop-blur border-b border-slate-100">
+  <div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between">
+    <a href="#" class="font-bold text-lg tracking-tight">🦊 Brieffox</a>
+    <div class="hidden md:flex items-center gap-8 text-sm text-slate-600">
+      <a href="#benefits" class="hover:text-slate-900">Why Brieffox</a>
+      <a href="#pricing" class="hover:text-slate-900">Pricing</a>
+      <a href="#faq" class="hover:text-slate-900">FAQ</a>
+    </div>
+    <!-- LEVEL 1 pro tip: the CTA is pre-tagged "signup-cta" so A/B tests are a 2-minute job -->
+    <button class="signup-cta bg-orange-600 hover:bg-orange-700 text-white text-sm font-semibold px-4 py-2 rounded-lg"
+            onclick="posthog.capture('signup_clicked', {location:'nav'})">
+      Start free trial
+    </button>
+  </div>
+</nav>
+
+<!-- HERO -->
+<header class="max-w-6xl mx-auto px-4 pt-20 pb-16 text-center">
+  <p class="text-orange-600 font-semibold text-sm uppercase tracking-widest mb-4">For marketing agencies</p>
+  <h1 id="hero-headline" class="text-4xl md:text-6xl font-extrabold tracking-tight max-w-3xl mx-auto">
+    Client reports that write themselves.
+  </h1>
+  <p class="mt-6 text-lg text-slate-600 max-w-xl mx-auto">
+    Brieffox pulls your clients' ad, analytics and SEO data every Monday and turns it into a
+    branded report your clients actually read. Zero spreadsheets.
+  </p>
+  <div class="mt-8 flex flex-col sm:flex-row gap-3 justify-center">
+    <button class="signup-cta bg-orange-600 hover:bg-orange-700 text-white font-semibold px-8 py-4 rounded-xl text-lg"
+            onclick="posthog.capture('signup_clicked', {location:'hero'})">
+      Start free trial
+    </button>
+    <a href="#benefits" class="px-8 py-4 rounded-xl text-lg font-semibold border border-slate-200 hover:border-slate-400">
+      See how it works
+    </a>
+  </div>
+  <p class="mt-4 text-sm text-slate-400">14-day trial · no credit card</p>
+</header>
+
+<!-- BENEFITS -->
+<section id="benefits" class="bg-slate-50 py-20">
+  <div class="max-w-6xl mx-auto px-4 grid md:grid-cols-3 gap-8">
+    <div class="bg-white rounded-2xl p-8 shadow-sm">
+      <div class="text-3xl mb-4">⚡</div>
+      <h3 class="font-bold text-xl mb-2">Reports in minutes, not Fridays</h3>
+      <p class="text-slate-600">Connect Google Ads, GA4, Meta and Search Console once. Every report after that builds itself.</p>
+    </div>
+    <div class="bg-white rounded-2xl p-8 shadow-sm">
+      <div class="text-3xl mb-4">🎨</div>
+      <h3 class="font-bold text-xl mb-2">Your brand, not ours</h3>
+      <p class="text-slate-600">White-label PDFs and live dashboards with your agency's logo, colors and domain.</p>
+    </div>
+    <div class="bg-white rounded-2xl p-8 shadow-sm">
+      <div class="text-3xl mb-4">🗣️</div>
+      <h3 class="font-bold text-xl mb-2">Insights, not just numbers</h3>
+      <p class="text-slate-600">AI-written summaries explain <em>why</em> the numbers moved — in language clients understand.</p>
+    </div>
+  </div>
+</section>
+
+<!-- SOCIAL PROOF -->
+<section class="py-16 text-center">
+  <p class="text-sm uppercase tracking-widest text-slate-400 mb-8">Trusted by 400+ agencies</p>
+  <div class="max-w-3xl mx-auto px-4">
+    <blockquote class="text-2xl font-medium leading-relaxed">
+      "We cut reporting from 6 hours per client to 20 minutes. Brieffox paid for itself in week one."
+    </blockquote>
+    <p class="mt-4 text-slate-500">— Maya Lindqvist, Founder, Northlight Digital</p>
+  </div>
+</section>
+
+<!-- PRICING -->
+<section id="pricing" class="bg-slate-50 py-20">
+  <div class="max-w-4xl mx-auto px-4">
+    <h2 class="text-3xl font-bold text-center mb-12">Simple pricing</h2>
+    <div class="grid md:grid-cols-2 gap-8">
+      <div class="bg-white rounded-2xl p-8 shadow-sm border border-slate-100">
+        <h3 class="font-bold text-lg">Studio</h3>
+        <p class="text-4xl font-extrabold mt-2">$49<span class="text-base font-normal text-slate-500">/mo</span></p>
+        <ul class="mt-6 space-y-2 text-slate-600 text-sm">
+          <li>✓ Up to 10 clients</li>
+          <li>✓ Weekly automated reports</li>
+          <li>✓ White-label PDF</li>
+        </ul>
+        <button class="signup-cta mt-8 w-full bg-slate-900 hover:bg-slate-700 text-white font-semibold py-3 rounded-xl"
+                onclick="posthog.capture('signup_clicked', {location:'pricing_studio'})">Start free trial</button>
+      </div>
+      <div class="bg-white rounded-2xl p-8 shadow-md border-2 border-orange-600 relative">
+        <span class="absolute -top-3 left-8 bg-orange-600 text-white text-xs font-bold px-3 py-1 rounded-full">POPULAR</span>
+        <h3 class="font-bold text-lg">Agency</h3>
+        <p class="text-4xl font-extrabold mt-2">$149<span class="text-base font-normal text-slate-500">/mo</span></p>
+        <ul class="mt-6 space-y-2 text-slate-600 text-sm">
+          <li>✓ Unlimited clients</li>
+          <li>✓ Live client dashboards on your domain</li>
+          <li>✓ AI insight summaries</li>
+          <li>✓ Priority support</li>
+        </ul>
+        <button class="signup-cta mt-8 w-full bg-orange-600 hover:bg-orange-700 text-white font-semibold py-3 rounded-xl"
+                onclick="posthog.capture('signup_clicked', {location:'pricing_agency'})">Start free trial</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FAQ -->
+<section id="faq" class="py-20 max-w-3xl mx-auto px-4">
+  <h2 class="text-3xl font-bold text-center mb-12">FAQ</h2>
+  <div class="space-y-4">
+    <details class="bg-slate-50 rounded-xl p-6"><summary class="font-semibold cursor-pointer">Which data sources do you support?</summary>
+      <p class="mt-3 text-slate-600">Google Ads, GA4, Search Console, Meta Ads, LinkedIn Ads, TikTok Ads and 40+ more.</p></details>
+    <details class="bg-slate-50 rounded-xl p-6"><summary class="font-semibold cursor-pointer">Can clients see the dashboards live?</summary>
+      <p class="mt-3 text-slate-600">Yes — on the Agency plan every client gets a live, white-labeled dashboard on your domain.</p></details>
+    <details class="bg-slate-50 rounded-xl p-6"><summary class="font-semibold cursor-pointer">What happens after the trial?</summary>
+      <p class="mt-3 text-slate-600">Pick a plan or walk away — we never charge without asking. Your data exports with you.</p></details>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer class="border-t border-slate-100 py-10 text-center text-sm text-slate-400">
+  <p>© 2026 Brieffox (fictional demo product) · Built as a self-driving landing page demo</p>
+</footer>
+
+</body>
+</html>
